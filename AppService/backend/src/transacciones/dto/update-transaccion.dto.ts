@@ -35,6 +35,14 @@ export class UpdateTransaccionDto {
   estado?: 'REGISTRADA' | 'REVERSADA';
 
   @ApiProperty({ 
+    example: 'Corrección por error en cálculo inicial', 
+    description: 'Motivo o razón de la transacción',
+    required: false,
+    maxLength: 500
+  })
+  motivo?: string;
+
+  @ApiProperty({ 
     example: 3, 
     description: 'ID del usuario emisor (opcional)',
     required: false
