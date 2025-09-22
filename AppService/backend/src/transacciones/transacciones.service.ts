@@ -36,15 +36,23 @@ export class TransaccionesService {
       const receptor = await manager.findOne(User, { where: { id: receptorId }, relations: ['role'] });
       if (!receptor) throw new NotFoundException(`Usuario receptor con ID ${receptorId} no encontrado.`);
 
-      const emisorRole = emisor.role.nombre.toUpperCase();
-      const receptorRole = receptor.role.nombre.toUpperCase();
+      // Normalizar los nombres de roles eliminando espacios y convirtiendo a mayúsculas
+      const emisorRole = emisor.role.nombre.trim().toUpperCase();
+      const receptorRole = receptor.role.nombre.trim().toUpperCase();
+
+      // Verificar si el rol del emisor permite asignar puntos
+      if (!emisor.role.permiteAsignar) {
+        throw new ForbiddenException('El rol del emisor no permite asignar puntos.');
+      }
 
       switch (emisorRole) {
-        case 'ADMIN':
+        case 'ADMINISTRADOR':
           if (tipo === TipoTransaccion.MERITO && ['EMPLEADO', 'JEFE'].includes(receptorRole)) {
+            // Admin puede asignar méritos a empleados y jefes sin restricciones
             receptor.saldoMeritos += cantidad;
             await manager.save(receptor);
-          } else if (tipo === TipoTransaccion.ASIGNACION && receptorRole === 'SUBADMIN') {
+          } else if (tipo === TipoTransaccion.ASIGNACION && receptorRole === 'SUBADMINISTRADOR') {
+            // Admin puede asignar puntos de asignación a SubAdministradores sin restricciones
             receptor.saldoAsignar += cantidad;
             await manager.save(receptor);
           } else {
@@ -52,29 +60,33 @@ export class TransaccionesService {
           }
           break;
 
-        case 'SUBADMIN':
+        case 'SUBADMINISTRADOR':
           if (emisor.saldoAsignar < cantidad) {
             throw new BadRequestException('Saldo insuficiente para realizar la transacción.');
           }
           if (tipo === TipoTransaccion.MERITO && ['EMPLEADO', 'JEFE'].includes(receptorRole)) {
+            // SubAdmin puede asignar méritos a empleados y jefes si tiene saldo
             emisor.saldoAsignar -= cantidad;
             receptor.saldoMeritos += cantidad;
             await manager.save([emisor, receptor]);
-          } else if (tipo === TipoTransaccion.ASIGNACION && receptorRole === 'SUBADMIN') {
+          } else if (tipo === TipoTransaccion.ASIGNACION && receptorRole === 'SUBADMINISTRADOR') {
+            // SubAdmin puede transferir puntos de asignación a otro SubAdmin si tiene saldo
             emisor.saldoAsignar -= cantidad;
             receptor.saldoAsignar += cantidad;
             await manager.save([emisor, receptor]);
           } else {
-            throw new ForbiddenException('Operación no permitida para el rol del SubAdmin.');
+            throw new ForbiddenException('Operación no permitida para el rol del SubAdministrador.');
           }
           break;
 
         case 'EMPLEADO':
         case 'JEFE':
-          throw new ForbiddenException('Este rol no puede asignar puntos.');
+          // Estos roles nunca deberían llegar aquí si el middleware de permisos está configurado correctamente
+          throw new ForbiddenException('Este rol no tiene permisos para asignar puntos.');
 
         default:
-          throw new ForbiddenException('El rol del emisor no permite asignar puntos.');
+          // Cualquier otro rol no permitido
+          throw new ForbiddenException('Rol no reconocido o sin permisos para asignar puntos.');
       }
 
       const nuevaTransaccion = manager.create(Transaccion, {
