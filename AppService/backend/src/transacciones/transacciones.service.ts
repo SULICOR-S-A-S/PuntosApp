@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
-import { Transaccion, TipoTransaccion, EstadoTransaccion } from './transaccion.entity';
+import { Transaccion, TipoSaldo, EstadoTransaccion } from './transaccion.entity';
 import { CreateTransaccionDto } from './dto/create-transaccion.dto';
 import { User } from '../users/user.entity';
 
@@ -24,6 +24,61 @@ export class TransaccionesService {
   private readonly logger = new Logger(TransaccionesService.name);
 
   /**
+   * Valida si una transacción está permitida según las reglas de negocio
+   * @param emisorRolId ID del rol del emisor
+   * @param receptorRolId ID del rol del receptor
+   * @param tipoSaldo Tipo de saldo al que se sumarán los puntos (ASIGNAR o MERITO)
+   * @returns true si la operación está permitida, false en caso contrario
+   */
+  private validarPermisosTransaccion(
+    emisorRolId: number,
+    receptorRolId: number,
+    tipoSaldo: TipoSaldo,
+  ): boolean {
+    switch (emisorRolId) {
+      case 3: // ADMINISTRADOR
+        // Admin puede asignar méritos a Jefes (1) y Empleados (2)
+        if (tipoSaldo === TipoSaldo.MERITO && [1, 2].includes(receptorRolId)) {
+          return true;
+        }
+        // Admin puede asignar puntos de asignación a SubAdministradores (4)
+        if (tipoSaldo === TipoSaldo.ASIGNAR && receptorRolId === 4) {
+          return true;
+        }
+        return false;
+
+      case 4: // SUBADMINISTRADOR
+        // SubAdmin puede dar méritos a Jefes (1) y Empleados (2)
+        if (tipoSaldo === TipoSaldo.MERITO && [1, 2].includes(receptorRolId)) {
+          return true;
+        }
+        // SubAdmin puede dar puntos de asignación a Jefes (1) para que los repartan
+        if (tipoSaldo === TipoSaldo.ASIGNAR && receptorRolId === 1) {
+          return true;
+        }
+        // SubAdmin puede transferir puntos de asignación a otros SubAdmins (4)
+        if (tipoSaldo === TipoSaldo.ASIGNAR && receptorRolId === 4) {
+          return true;
+        }
+        return false;
+
+      case 1: // JEFE
+        // Jefe puede usar puntos de asignación para dar méritos a Empleados (2)
+        if (tipoSaldo === TipoSaldo.MERITO && receptorRolId === 2) {
+          return true;
+        }
+        return false;
+
+      case 2: // EMPLEADO
+        // Empleados no pueden asignar puntos
+        return false;
+
+      default:
+        return false;
+    }
+  }
+
+  /**
    * Asigna puntos de un usuario a otro según las reglas de negocio
    * @param createTransaccionDto Datos de la transacción
    * @returns Transacción creada
@@ -31,7 +86,7 @@ export class TransaccionesService {
   async asignar(
     createTransaccionDto: CreateTransaccionDto,
   ): Promise<Transaccion> {
-    const { emisorId, receptorId, cantidad, motivo, tipo } = createTransaccionDto;
+    const { emisorId, receptorId, cantidad, motivo, tipoSaldo } = createTransaccionDto;
     this.logger.debug(`Iniciando transacción: ${JSON.stringify(createTransaccionDto)}`);
 
     if (emisorId === receptorId) {
@@ -60,63 +115,51 @@ export class TransaccionesService {
         throw new ForbiddenException('El rol del emisor no permite asignar puntos.');
       }
 
-      // Lógica basada en el ID del rol del emisor
-      switch (emisor.role.id) {
-        // Administrador (ID: 3) - Tiene reglas especiales sin restricciones
-        case 3: // ADMINISTRADOR
-          this.logger.debug('Procesando como Administrador');
-          if (tipo === TipoTransaccion.MERITO && [1, 2].includes(receptor.role.id)) {
-            // Admin puede asignar méritos a Jefes (1) y Empleados (2) sin restricciones
-            receptor.saldoMeritos += cantidad;
-            await manager.save(receptor);
-          } else if (tipo === TipoTransaccion.ASIGNACION && receptor.role.id === 4) {
-            // Admin puede asignar puntos de asignación a SubAdministradores (4) sin restricciones
-            receptor.saldoAsignar += cantidad;
-            await manager.save(receptor);
-          } else {
-            throw new ForbiddenException('Operación no permitida para el rol del Administrador.');
-          }
-          break;
+      // Validar permisos usando la función centralizada
+      if (!this.validarPermisosTransaccion(emisor.role.id, receptor.role.id, tipoSaldo)) {
+        throw new ForbiddenException(`Operación no permitida: ${emisor.role.nombre} no puede realizar transacciones de tipo ${tipoSaldo} hacia ${receptor.role.nombre}.`);
+      }
 
-        // SubAdministrador (ID: 4) - Tiene restricciones de saldo
-        case 4: // SUBADMINISTRADOR
-          this.logger.debug('Procesando como SubAdministrador');
-          // Verificar si tiene saldo suficiente
-          if (emisor.saldoAsignar < cantidad) {
-            throw new BadRequestException('Saldo insuficiente para realizar la transacción.');
-          }
+      // Nueva lógica simplificada: siempre descontar de saldoAsignar del emisor (excepto Admin)
+      // tipoSaldo solo determina dónde se suman los puntos en el receptor
+      
+      // Administrador (ID: 3) - Saldo ilimitado
+      if (emisor.role.id === 3) {
+        this.logger.debug('Procesando como Administrador - saldo ilimitado');
+        // Admin no descuenta de ningún saldo, solo suma al receptor
+        if (tipoSaldo === TipoSaldo.MERITO) {
+          receptor.saldoMeritos += cantidad;
+        } else if (tipoSaldo === TipoSaldo.ASIGNAR || tipoSaldo === TipoSaldo.ASIGNACION) {
+          receptor.saldoAsignar += cantidad;
+        }
+        await manager.save(receptor);
+      } else {
+        // Todos los demás roles: siempre descontar de saldoAsignar del emisor
+        this.logger.debug(`Procesando rol ${emisor.role.id} - descuento de saldoAsignar`);
+        
+        // Verificar saldo suficiente
+        if (emisor.saldoAsignar < cantidad) {
+          throw new BadRequestException('Saldo insuficiente para realizar la transacción.');
+        }
 
-          if (tipo === TipoTransaccion.MERITO && [1, 2].includes(receptor.role.id)) {
-            // SubAdmin puede dar méritos a Jefes (1) y Empleados (2)
-            emisor.saldoAsignar -= cantidad;
-            receptor.saldoMeritos += cantidad;
-            await manager.save([emisor, receptor]);
-          } else if (tipo === TipoTransaccion.ASIGNACION && receptor.role.id === 4) {
-            // SubAdmin puede transferir puntos de asignación a otro SubAdmin (4)
-            emisor.saldoAsignar -= cantidad;
-            receptor.saldoAsignar += cantidad;
-            await manager.save([emisor, receptor]);
-          } else {
-            throw new ForbiddenException('Operación no permitida para el rol del SubAdministrador.');
-          }
-          break;
+        // Descontar siempre del saldoAsignar del emisor
+        emisor.saldoAsignar -= cantidad;
 
-        // Jefe (ID: 1) y Empleado (ID: 2) - No pueden asignar puntos
-        case 1: // JEFE
-        case 2: // EMPLEADO
-          this.logger.warn(`Intento de asignación por usuario sin permisos: ${emisor.id}`);
-          throw new ForbiddenException('Este rol no tiene permisos para asignar puntos.');
+        // Sumar al saldo correspondiente del receptor según tipoSaldo
+        if (tipoSaldo === TipoSaldo.MERITO) {
+          receptor.saldoMeritos += cantidad;
+        } else if (tipoSaldo === TipoSaldo.ASIGNAR || tipoSaldo === TipoSaldo.ASIGNACION) {
+          receptor.saldoAsignar += cantidad;
+        }
 
-        default:
-          this.logger.warn(`Rol no reconocido: ${emisor.role.id}`);
-          throw new ForbiddenException('Rol no reconocido o sin permisos para asignar puntos.');
+        await manager.save([emisor, receptor]);
       }
 
       // Crear registro de la transacción
       const nuevaTransaccion = manager.create(Transaccion, {
         cantidad,
         motivo,
-        tipo,
+        tipoSaldo,
         emisor,
         receptor,
         estado: EstadoTransaccion.COMPLETADA,

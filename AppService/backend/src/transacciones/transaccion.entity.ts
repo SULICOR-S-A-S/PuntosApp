@@ -7,8 +7,9 @@ import {
 } from 'typeorm';
 import { User } from '../users/user.entity';
 
-export enum TipoTransaccion {
-  ASIGNACION = 'ASIGNACION',
+export enum TipoSaldo {
+  ASIGNACION = 'ASIGNACION', // Valor temporal para compatibilidad
+  ASIGNAR = 'ASIGNAR',
   MERITO = 'MERITO',
 }
 
@@ -30,9 +31,9 @@ export class Transaccion {
 
   @Column({
     type: 'enum',
-    enum: TipoTransaccion,
+    enum: TipoSaldo,
   })
-  tipo: TipoTransaccion;
+  tipoSaldo: TipoSaldo;
 
   @Column({
     type: 'enum',

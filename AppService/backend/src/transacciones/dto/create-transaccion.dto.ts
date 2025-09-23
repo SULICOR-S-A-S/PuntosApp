@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
-import { TipoTransaccion } from '../transaccion.entity';
+import { TipoSaldo } from '../transaccion.entity';
 
 export class CreateTransaccionDto {
   @ApiProperty({
@@ -38,13 +38,25 @@ export class CreateTransaccionDto {
   motivo: string;
 
   @ApiProperty({
-    description: 'Tipo de transacción',
-    enum: TipoTransaccion,
-    example: TipoTransaccion.MERITO,
+    description: 'Tipo de saldo al que se sumarán los puntos en el receptor',
+    enum: TipoSaldo,
+    example: TipoSaldo.MERITO,
+    examples: {
+      asignar: {
+        summary: 'Puntos de asignación',
+        description: 'Los puntos se suman al saldoAsignar del receptor',
+        value: 'ASIGNAR'
+      },
+      merito: {
+        summary: 'Puntos de mérito',
+        description: 'Los puntos se suman al saldoMeritos del receptor',
+        value: 'MERITO'
+      }
+    }
   })
-  @IsEnum(TipoTransaccion)
+  @IsEnum(TipoSaldo)
   @IsNotEmpty()
-  tipo: TipoTransaccion;
+  tipoSaldo: TipoSaldo;
 }
 
 
