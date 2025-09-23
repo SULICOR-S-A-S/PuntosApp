@@ -1,52 +1,62 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { IsEnum, IsInt, IsNotEmpty, IsString, Min } from 'class-validator';
+import { TipoSaldo } from '../transaccion.entity';
 
 export class CreateTransaccionDto {
-  @ApiProperty({ 
-    example: '2024-01-15T10:30:00Z', 
-    description: 'Fecha y hora de la transacción',
-    required: true,
-    type: 'string',
-    format: 'date-time'
+  @ApiProperty({
+    example: 1,
+    description: 'ID del usuario que emite los puntos',
   })
-  fecha: Date;
+  @IsInt()
+  @IsNotEmpty()
+  emisorId: number;
 
-  @ApiProperty({ 
-    example: 25, 
-    description: 'Cantidad de puntos de la transacción',
-    required: true,
-    minimum: 1
+  @ApiProperty({
+    example: 2,
+    description: 'ID del usuario que recibe los puntos',
   })
+  @IsInt()
+  @IsNotEmpty()
+  receptorId: number;
+
+  @ApiProperty({
+    example: 50,
+    description: 'Cantidad de puntos a transferir',
+    minimum: 1,
+  })
+  @IsInt()
+  @Min(1)
+  @IsNotEmpty()
   cantidad: number;
 
-  @ApiProperty({ 
-    example: 'MÉRITO', 
-    description: 'Tipo de transacción (MÉRITO, ASIGNACIÓN, GASTO)',
-    required: true,
-    enum: ['MÉRITO', 'ASIGNACIÓN', 'GASTO']
+  @ApiProperty({
+    example: 'Reconocimiento por cumplimiento de metas trimestrales',
+    description: 'Motivo de la transacción',
   })
-  tipo: 'MÉRITO' | 'ASIGNACIÓN' | 'GASTO';
+  @IsString()
+  @IsNotEmpty()
+  motivo: string;
 
-  @ApiProperty({ 
-    example: 'REGISTRADA', 
-    description: 'Estado de la transacción (REGISTRADA, REVERSADA)',
-    required: true,
-    enum: ['REGISTRADA', 'REVERSADA']
+  @ApiProperty({
+    description: 'Tipo de saldo al que se sumarán los puntos en el receptor',
+    enum: TipoSaldo,
+    example: TipoSaldo.MERITO,
+    examples: {
+      asignar: {
+        summary: 'Puntos de asignación',
+        description: 'Los puntos se suman al saldoAsignar del receptor',
+        value: 'ASIGNAR'
+      },
+      merito: {
+        summary: 'Puntos de mérito',
+        description: 'Los puntos se suman al saldoMeritos del receptor',
+        value: 'MERITO'
+      }
+    }
   })
-  estado: 'REGISTRADA' | 'REVERSADA';
-
-  @ApiProperty({ 
-    example: 1, 
-    description: 'ID del usuario emisor (opcional)',
-    required: false
-  })
-  emisorId?: number | null;
-
-  @ApiProperty({ 
-    example: 2, 
-    description: 'ID del usuario receptor (opcional)',
-    required: false
-  })
-  receptorId?: number | null;
+  @IsEnum(TipoSaldo)
+  @IsNotEmpty()
+  tipoSaldo: TipoSaldo;
 }
 
 

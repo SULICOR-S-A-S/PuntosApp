@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { TipoSaldo, EstadoTransaccion } from '../transaccion.entity';
 
 export class UpdateTransaccionDto {
   @ApiProperty({ 
@@ -19,20 +20,28 @@ export class UpdateTransaccionDto {
   cantidad?: number;
 
   @ApiProperty({ 
-    example: 'GASTO', 
-    description: 'Tipo de transacción (MÉRITO, ASIGNACIÓN, GASTO)',
+    example: TipoSaldo.MERITO, 
+    description: 'Tipo de saldo al que se sumarán los puntos en el receptor',
     required: false,
-    enum: ['MÉRITO', 'ASIGNACIÓN', 'GASTO']
+    enum: TipoSaldo
   })
-  tipo?: 'MÉRITO' | 'ASIGNACIÓN' | 'GASTO';
+  tipoSaldo?: TipoSaldo;
 
   @ApiProperty({ 
-    example: 'REVERSADA', 
-    description: 'Estado de la transacción (REGISTRADA, REVERSADA)',
+    example: EstadoTransaccion.COMPLETADA, 
+    description: 'Estado de la transacción',
     required: false,
-    enum: ['REGISTRADA', 'REVERSADA']
+    enum: EstadoTransaccion
   })
-  estado?: 'REGISTRADA' | 'REVERSADA';
+  estado?: EstadoTransaccion;
+
+  @ApiProperty({ 
+    example: 'Corrección por error en cálculo inicial', 
+    description: 'Motivo o razón de la transacción',
+    required: false,
+    maxLength: 500
+  })
+  motivo?: string;
 
   @ApiProperty({ 
     example: 3, 
