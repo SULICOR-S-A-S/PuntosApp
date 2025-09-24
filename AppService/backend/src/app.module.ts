@@ -10,6 +10,7 @@ import { RolesModule } from './roles/roles.module';
 import { SaldosModule } from './saldos/saldos.module';
 import { TransaccionesModule } from './transacciones/transacciones.module';
 import { AuthModule } from './auth/auth.module';
+import { PremiosModule } from './premios/premios.module';
 
 @Module({
   imports: [
@@ -33,6 +34,7 @@ import { AuthModule } from './auth/auth.module';
     RolesModule,
     SaldosModule,
     TransaccionesModule,
+    PremiosModule,
   ],
   controllers: [AppController],
   providers: [AppService],
