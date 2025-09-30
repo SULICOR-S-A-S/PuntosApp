@@ -1,14 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import {
-  View,
-  Text,
-  TouchableOpacity,
+  Dimensions,
   Linking,
   StyleSheet,
-  Dimensions,
-  Platform,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
 
@@ -166,99 +165,100 @@ const Footer: React.FC<FooterProps> = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    paddingTop: 40,
-    paddingBottom: 20,
+    paddingTop: 24,
+    paddingBottom: 16,
   },
   content: {
     paddingHorizontal: 20,
     flexDirection: 'column',
-    gap: 30,
+    gap: 20,
   },
   contentTablet: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     paddingHorizontal: 40,
+    gap: 20,
   },
   section: {
     flex: 1,
     minWidth: '100%',
-    marginBottom: 20,
+    marginBottom: 12,
   },
   sectionTablet: {
     minWidth: '45%',
     maxWidth: '48%',
   },
   brandContainer: {
-    width: 50,
-    height: 50,
-    borderRadius: 8,
+    width: 40,
+    height: 40,
+    borderRadius: 6,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 8,
   },
   brandLetter: {
-    fontSize: 28,
+    fontSize: 22,
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
   brandName: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   description: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
-    marginBottom: 16,
+    marginBottom: 12,
   },
   linkItem: {
-    paddingVertical: 8,
+    paddingVertical: 4,
   },
   linkText: {
-    fontSize: 14,
+    fontSize: 13,
   },
   contactItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 12,
-    gap: 10,
+    marginBottom: 8,
+    gap: 8,
   },
   contactText: {
-    fontSize: 14,
+    fontSize: 13,
     flex: 1,
   },
   socialContainer: {
     flexDirection: 'row',
-    gap: 16,
-    marginTop: 8,
+    gap: 12,
+    marginTop: 6,
   },
   socialButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   bottomSection: {
-    marginTop: 30,
+    marginTop: 20,
     paddingHorizontal: 20,
   },
   divider: {
     height: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   bottomContent: {
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   bottomContentDesktop: {
     flexDirection: 'row',
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   copyright: {
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'center',
   },
   legalLinks: {
@@ -274,13 +274,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
   legalText: {
-    fontSize: 12,
+    fontSize: 11,
   },
   separator: {
-    fontSize: 12,
+    fontSize: 11,
   },
 });
 
