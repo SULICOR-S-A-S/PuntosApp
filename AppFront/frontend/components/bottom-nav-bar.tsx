@@ -79,24 +79,29 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({
     }
   };
 
+  // Calcular el ancho dinámicamente según el número de tabs
+  const tabWidth = (width - 16) / tabs.length; // 16 = paddingHorizontal total
+
   return (
     <View style={[styles.container, { backgroundColor }]}>
-      {/* Indicador deslizante de fondo */}
-      <Animated.View
-        style={[
-          styles.activeIndicator,
-          {
-            backgroundColor: `${brandColor}20`,
-            transform: [
-              {
-                translateX: tabs.findIndex((t) => t.id === activeTab) * (width / tabs.length),
-              },
-            ],
-          },
-        ]}
-      />
+      <View style={styles.contentContainer}>
+        {/* Indicador deslizante de fondo */}
+        <Animated.View
+          style={[
+            styles.activeIndicator,
+            {
+              backgroundColor: `${brandColor}20`,
+              width: tabWidth - 8,
+              transform: [
+                {
+                  translateX: tabs.findIndex((t) => t.id === activeTab) * tabWidth,
+                },
+              ],
+            },
+          ]}
+        />
 
-      {tabs.map((tab) => {
+        {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
 
         const scale = animations[tab.id].interpolate({
@@ -162,18 +167,15 @@ const BottomNavBar: React.FC<BottomNavBarProps> = ({
           </TouchableOpacity>
         );
       })}
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
-    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
-    paddingTop: 12,
-    paddingHorizontal: 8,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -183,12 +185,19 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 20,
     position: 'relative',
+    overflow: 'hidden',
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    paddingBottom: Platform.OS === 'ios' ? 20 : 10,
+    paddingTop: 12,
+    paddingHorizontal: 8,
+    position: 'relative',
   },
   activeIndicator: {
     position: 'absolute',
     top: 8,
     left: 8,
-    width: (width / 4) - 16, // 4 tabs máximo
     height: 56,
     borderRadius: 16,
   },
@@ -214,6 +223,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 11,
     marginTop: 2,
+    textAlign: 'center',
   },
 });
 

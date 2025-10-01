@@ -5,6 +5,7 @@ import { Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View
 import Footer from '@/components/footer';
 
 const { width } = Dimensions.get('window');
+const isDesktop = width >= 768;
 
 export default function AboutScreen() {
   const [currentMessageIndex, setCurrentMessageIndex] = useState(0);
@@ -45,15 +46,15 @@ export default function AboutScreen() {
           <Text style={styles.subtitle}>Conoce más sobre Sulicor</Text>
         </View>
 
-        {/* Mascota Ronaldo en esquina superior - Sin contenedor */}
-        <View style={styles.mascotCorner}>
+        {/* Sección de Mascota - Responsive */}
+        <View style={isDesktop ? styles.mascotSectionDesktop : styles.mascotSectionMobile}>
           {/* Globo de texto interactivo */}
           <TouchableOpacity 
-            style={styles.speechBubble}
+            style={isDesktop ? styles.speechBubbleDesktop : styles.speechBubbleMobile}
             onPress={handleMessageChange}
             activeOpacity={0.8}
           >
-            <View style={styles.bubbleTail} />
+            <View style={isDesktop ? styles.bubbleTailDesktop : styles.bubbleTailMobile} />
             <Text style={styles.bubbleTitle}>{currentMessage.title}</Text>
             <Text style={styles.bubbleText}>{currentMessage.content}</Text>
             <View style={styles.tapIndicator}>
@@ -61,15 +62,16 @@ export default function AboutScreen() {
             </View>
           </TouchableOpacity>
 
-          {/* Mascota Ronaldo como imagen recortada */}
+          {/* Mascota Ronaldo */}
           <TouchableOpacity 
             onPress={handleMessageChange}
             activeOpacity={0.8}
+            style={isDesktop ? styles.mascotContainerDesktop : styles.mascotContainerMobile}
           >
             <Image 
               source={require('@/assets/images/Ronaldo.png')} 
-              style={styles.mascotImage}
-              resizeMode="cover"
+              style={isDesktop ? styles.mascotImageDesktop : styles.mascotImageMobile}
+              resizeMode="contain"
             />
           </TouchableOpacity>
         </View>
@@ -138,30 +140,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#6B7280',
   },
-  // Contenedor de la mascota en esquina superior
-  mascotCorner: {
-    position: 'relative',
-    marginBottom: 40,
-    height: width < 768 ? 160 : 200,
+
+  // DISEÑO PARA DESKTOP (Horizontal)
+  mascotSectionDesktop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 40,
+    paddingVertical: 20,
+    gap: 30,
   },
-  // Mascota Ronaldo como imagen recortada (sin contenedor)
-  mascotImage: {
-    width: width < 768 ? 120 : 180,
-    height: width < 768 ? 160 : 200,
-    position: 'absolute',
-    top: 100,
-    right: 0,
-    zIndex: 2,
-  },
-  // Globo de texto interactivo
-  speechBubble: {
+  speechBubbleDesktop: {
     backgroundColor: '#4CAF50',
     borderRadius: 20,
-    padding: width < 768 ? 16 : 20,
-    maxWidth: width < 768 ? width * 0.65 : width * 0.45,
+    padding: 24,
+    maxWidth: 400,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -170,13 +163,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 8,
-    zIndex: 1,
-    marginRight: width < 768 ? 10 : 20,
+    position: 'relative',
   },
-  bubbleTail: {
+  bubbleTailDesktop: {
     position: 'absolute',
     right: -15,
-    top: 30,
+    top: '50%',
+    marginTop: -15,
     width: 0,
     height: 0,
     borderTopWidth: 15,
@@ -188,30 +181,93 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
     borderRightColor: 'transparent',
   },
+  mascotContainerDesktop: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mascotImageDesktop: {
+    width: 280,
+    height: 280,
+  },
+
+  // DISEÑO PARA MOBILE (Vertical)
+  mascotSectionMobile: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    marginBottom: 40,
+    gap: 20,
+  },
+  speechBubbleMobile: {
+    backgroundColor: '#4CAF50',
+    borderRadius: 20,
+    padding: 18,
+    width: '90%',
+    maxWidth: 350,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 4,
+    },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 8,
+    position: 'relative',
+    alignSelf: 'center',
+  },
+  bubbleTailMobile: {
+    position: 'absolute',
+    bottom: -15,
+    left: '50%',
+    marginLeft: -15,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 15,
+    borderRightWidth: 15,
+    borderTopWidth: 15,
+    borderBottomWidth: 0,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderTopColor: '#4CAF50',
+    borderBottomColor: 'transparent',
+  },
+  mascotContainerMobile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+  },
+  mascotImageMobile: {
+    width: 220,
+    height: 220,
+  },
+
+  // Estilos compartidos del globo
   bubbleTitle: {
-    fontSize: width < 768 ? 16 : 18,
+    fontSize: isDesktop ? 20 : 18,
     fontWeight: 'bold',
     color: '#FFFFFF',
-    marginBottom: 8,
+    marginBottom: 10,
+    textAlign: isDesktop ? 'left' : 'center',
   },
   bubbleText: {
-    fontSize: width < 768 ? 13 : 15,
-    lineHeight: width < 768 ? 20 : 22,
-    color: '#E0E0E0',
+    fontSize: isDesktop ? 15 : 14,
+    lineHeight: isDesktop ? 24 : 22,
+    color: '#FFFFFF',
     marginBottom: 12,
+    textAlign: isDesktop ? 'left' : 'center',
   },
   tapIndicator: {
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     borderRadius: 8,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    alignSelf: isDesktop ? 'flex-start' : 'center',
   },
   tapText: {
-    fontSize: width < 768 ? 10 : 12,
+    fontSize: 12,
     color: '#FFFFFF',
     fontStyle: 'italic',
   },
+
   // Contenido estático adicional
   staticContent: {
     marginTop: 20,
