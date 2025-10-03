@@ -1,6 +1,9 @@
+import { ErrorMessage } from '@/components/auth/ErrorMessage';
+import { useAuthContext, useRoleNavigation, UserRole } from '@/modules/auth';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 import Footer from '@/components/footer';
 
@@ -8,14 +11,62 @@ export default function HomeScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const router = useRouter();
+  const { login, isAuthenticated, user, error, clearError } = useAuthContext();
+  const { navigateToUserDashboard } = useRoleNavigation();
 
-  const handleLogin = () => {
+  // Redirigir si ya está autenticado
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      navigateToUserDashboard();
+    }
+  }, [isAuthenticated, user, navigateToUserDashboard]);
+
+  // Limpiar error cuando el usuario empiece a escribir
+  useEffect(() => {
+    if (error) {
+      const timer = setTimeout(() => {
+        clearError();
+      }, 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [error, clearError]);
+
+  const getRoleRoute = (roleName: string): string => {
+    switch (roleName) {
+      case UserRole.JEFE:
+        return '/panel-jefe-directo';
+      case UserRole.EMPLEADO:
+        return 'Panel Sub-Administrador';
+      case UserRole.ADMINISTRADOR:
+        return '/panel-admin';
+      case UserRole.SUB_ADMINISTRADOR:
+        return '/panel-sub-admin';
+      default:
+        return '/';
+    }
+  };
+
+  const handleLogin = async () => {
     if (!email || !password) {
       Alert.alert('Error', 'Por favor completa todos los campos');
       return;
     }
-    console.log('Login:', { email, password });
-    Alert.alert('Éxito', 'Inicio de sesión exitoso');
+
+    setIsLoading(true);
+    clearError();
+
+    try {
+      await login({ email, password });
+      Alert.alert('Éxito', '¡Inicio de sesión exitoso! Redirigiendo...');
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+      Alert.alert('Error', errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -34,6 +85,13 @@ export default function HomeScreen() {
 
           {/* Formulario de Login */}
           <View style={styles.form}>
+            {error && (
+              <ErrorMessage
+                message={error}
+                onDismiss={clearError}
+                type="error"
+              />
+            )}
             <View style={styles.inputContainer}>
               <Text style={styles.label}>Correo electrónico</Text>
               <View style={styles.inputWrapper}>
@@ -79,10 +137,18 @@ export default function HomeScreen() {
             </View>
 
             <TouchableOpacity
-              style={styles.loginButton}
+              style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
               onPress={handleLogin}
+              disabled={isLoading}
             >
-              <Text style={styles.loginButtonText}>Iniciar Sesión</Text>
+              {isLoading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <Text style={styles.loginButtonText}>Iniciando...</Text>
+                </View>
+              ) : (
+                <Text style={styles.loginButtonText}>Iniciar Sesión</Text>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.forgotPassword}>
@@ -235,6 +301,14 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
+  },
+  loginButtonDisabled: {
+    opacity: 0.7,
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   forgotPassword: {
     alignItems: 'center',
